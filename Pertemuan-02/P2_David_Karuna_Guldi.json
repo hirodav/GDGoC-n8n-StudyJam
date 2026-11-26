@@ -1,0 +1,161 @@
+{
+  "name": "P2 - AI Persona Generator",
+  "nodes": [
+    {
+      "id": "0511a749-1e56-42b2-99d8-abd30eef9d4d",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "P2-test",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "5fef77f1-2485-4d09-bf52-6ebe539b1066"
+    },
+    {
+      "id": "bad010a1-6f0c-4220-9017-9d6c8d3a8952",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nama",
+              "name": "Nama",
+              "value": "={{ $('Webhook').item.json.body?.Nama || $('Webhook').item.json.Nama || 'Kak' }}",
+              "type": "string"
+            },
+            {
+              "id": "hobi",
+              "name": "Hobi",
+              "value": "={{ $('Webhook').item.json.body?.Hobi || $('Webhook').item.json.Hobi || 'ngoding' }}",
+              "type": "string"
+            },
+            {
+              "id": "prompt",
+              "name": "prompt",
+              "value": "=Coba dong komentarin {{ $('Webhook').item.json.body?.Nama || $('Webhook').item.json.Nama || 'Kak' }} yang punya hobi {{ $('Webhook').item.json.body?.Hobi || $('Webhook').item.json.Hobi || 'ngoding' }}. Pastikan 1 paragraf singkat yang seru dan ramah!",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "49e87d32-7fbe-44fd-893f-7eb0e8bf3c7b",
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview",
+          "cachedResultName": "Gemini 3 Flash Preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "user",
+              "content": "={{ $('Edit Fields').item.json.prompt }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "builtInTools": {},
+        "options": {
+          "systemMessage": "Kamu adalah komentator hobi yang ramah, ceria, dan suportif. Sapa pengguna dengan namanya, berikan komentar seru tentang hobinya dalam bahasa Indonesia yang santai maksimal 1 paragraf, dan jangan menyinggung."
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "a1afe44c-2a1b-49ba-b81e-af0dc1166796",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $('Message a model').item.json.content.parts[0].text }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "093fcfda-22ca-4dc7-8bb4-7428bab379fb",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp"
+  },
+  "nodeGroups": [],
+  "id": "d5vxB1LHK8NrW0Sd",
+  "tags": []
+}
